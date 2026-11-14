@@ -117,7 +117,14 @@ type DeploymentView struct {
 	Enabled              bool          `json:"enabled"`
 	GPUMemoryUtilization float64       `json:"gpu_memory_utilization,omitempty"`
 	MaxModelLen          int           `json:"max_model_len,omitempty"`
-	Guardrails           []string      `json:"guardrails"`
+	// ContextWindow is the context the model is served with: MaxModelLen,
+	// or the profile's when that is unset. ContextDefault is the profile's,
+	// MaxContext the most the model supports (0 when unknown). All three
+	// are 0 for an engine that sets its own context (not vLLM).
+	ContextWindow  int      `json:"context_window,omitempty"`
+	ContextDefault int      `json:"context_default,omitempty"`
+	MaxContext     int      `json:"max_context,omitempty"`
+	Guardrails     []string `json:"guardrails"`
 	// Adapters are the LoRA adapters this deployment serves (read-only in
 	// the API: they are set in cluster.yaml).
 	Adapters []AdapterView `json:"adapters"`
@@ -184,6 +191,7 @@ type CatalogModelView struct {
 	Quantization  string        `json:"quantization,omitempty"`
 	MemoryGiB     float64       `json:"memory_gib,omitempty"`
 	ContextWindow int           `json:"context_window,omitempty"`
+	MaxContext    int           `json:"max_context,omitempty"` // the most the model supports; 0 when unknown
 	Profiles      []ProfileView `json:"profiles"`
 	License       string        `json:"license,omitempty"`
 	HFRepo        string        `json:"hf_repo,omitempty"`

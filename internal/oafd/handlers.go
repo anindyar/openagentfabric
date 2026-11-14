@@ -1,6 +1,7 @@
 package oafd
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -123,6 +124,7 @@ func (s *Server) catalog(w http.ResponseWriter, _ *http.Request) {
 			v.Note = "Middle ground for a box on its own; beside " + pairDep + " a companion model is faster"
 		}
 		v.Task = m.Task()
+		v.MaxContext = m.MaxContext
 		if m.Source.HuggingFace != nil {
 			v.HFRepo = m.Source.HuggingFace.Repo
 		}
@@ -160,9 +162,19 @@ func deploymentView(c *config.Cluster, cat *config.Catalog, d config.ModelDeploy
 	if cat != nil {
 		if m, ok := cat.Lookup(d.CatalogRef); ok {
 			v.Task = m.Task()
+			v.SetContext(d, m)
 		}
 	}
 	return v
+}
+
+// SetContext fills the context the deployment is served with, its profile's
+// and the model's limit. An engine that is not vLLM sets its own: all stay 0.
+func (v *DeploymentView) SetContext(d config.ModelDeployment, m *config.CatalogModel) {
+	if p, err := config.Profile(d, m, len(v.Nodes)); err == nil && p.IsVLLM() {
+		v.ContextDefault, v.MaxContext = p.MaxModelLen, m.MaxContext
+		v.ContextWindow = cmp.Or(d.MaxModelLen, p.MaxModelLen)
+	}
 }
 
 func (s *Server) listModels(w http.ResponseWriter, _ *http.Request) {

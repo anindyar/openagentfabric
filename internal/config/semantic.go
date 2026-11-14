@@ -496,6 +496,17 @@ func (k *checker) models() {
 			k.errorf(p+".catalogRef", "licence %s for %q has not been accepted; accept it at %s (records %s in spec.licenseAcceptances)",
 				licenceLabel(model.License), model.ID, model.License.AcceptURL, AcceptanceSubject(model.ID))
 		}
+		if d.MaxModelLen > 0 {
+			switch longest := maxProfileLen(model); {
+			case !prof.IsVLLM():
+				k.warnf(p+".maxModelLen", "%s runs on %s, which sets its own context; maxModelLen is ignored", d.Name, prof.EngineComponent())
+			case model.MaxContext > 0 && d.MaxModelLen > model.MaxContext:
+				k.errorf(p+".maxModelLen", "%d tokens is more than %q supports (%d); vLLM would refuse to start", d.MaxModelLen, model.ID, model.MaxContext)
+			case model.MaxContext == 0 && longest > 0 && d.MaxModelLen > longest:
+				k.warnf(p+".maxModelLen", "%d tokens is more than any profile of %q serves (%d): vLLM refuses to start past the model's own limit, and a longer context needs more KV cache from the same memory share",
+					d.MaxModelLen, model.ID, longest)
+			}
+		}
 		if !d.IsEnabled() {
 			continue
 		}
@@ -535,6 +546,16 @@ func (k *checker) models() {
 				n, VLLMInstanceOverhead*GB10MemoryGiB, total, MaxNodeMemoryFraction)
 		}
 	}
+}
+
+// maxProfileLen is the longest context any profile of m serves (0 if none
+// sets one).
+func maxProfileLen(m *CatalogModel) int {
+	n := 0
+	for _, p := range m.Profiles {
+		n = max(n, p.MaxModelLen)
+	}
+	return n
 }
 
 // adapters: LoRA adapters are served under their own names next to the

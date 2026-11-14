@@ -140,6 +140,11 @@ func TestSemanticRules(t *testing.T) {
 		{"catalog acceptUrl missing", pairExample, func(_ *Cluster, cat *Catalog) {
 			cat.Models[1].License.SPDX = "LicenseRef-llama"
 		}, Options{}, "catalog.models[1].license.acceptUrl", "needs user acceptance"},
+		{"context past the model's limit", pairExample, func(c *Cluster, cat *Catalog) {
+			m, _ := cat.Lookup(c.Spec.Models[0].CatalogRef)
+			m.MaxContext = 32768
+			c.Spec.Models[0].MaxModelLen = 65536
+		}, Options{}, "spec.models[0].maxModelLen", "more than"},
 		{"catalog duplicate id", pairExample, func(_ *Cluster, cat *Catalog) {
 			cat.Models[1].ID = cat.Models[0].ID
 		}, Options{}, "catalog.models[1].id", "duplicate model id"},
@@ -224,6 +229,12 @@ func TestWarnings(t *testing.T) {
 	t.Run("entitled rule target not deployed", func(t *testing.T) {
 		r := Validate(mustCluster(t, pairExample), mustCatalog(t), Options{Features: map[string]bool{"ddx": true}})
 		assertWarning(t, r, `"spetaar-ddx" is not deployed`)
+	})
+	t.Run("context past every profile", func(t *testing.T) {
+		c, cat := mustCluster(t, pairExample), mustCatalog(t)
+		m, _ := cat.Lookup(c.Spec.Models[0].CatalogRef)
+		c.Spec.Models[0].MaxModelLen = maxProfileLen(m) * 2
+		assertWarning(t, Validate(c, cat, Options{}), "more than any profile")
 	})
 }
 

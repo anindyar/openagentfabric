@@ -730,6 +730,14 @@ Each entry under `spec.models` is one served model:
   deployment states its share. The shares on one node must add up to 0.90 or less, which leaves room
   for the OS and the OAF services. Each vLLM instance also uses about 4.6 GiB outside its share
   (CUDA context and processes); `oaf validate` warns when the shares plus that overhead pass 0.90.
+- **Context window:** `maxModelLen` is the longest request (prompt plus answer) the model takes, in
+  tokens; left out, the catalog profile's applies. Change it per model with
+  `sudo oaf models set <name> --max-model-len N` (`0` restores the profile's), `PUT /api/v1/models/{name}`,
+  or a console on the API (Garrison: AI Gateway → Models → Context); the model restarts with it once
+  the change is applied. A longer context needs more KV cache from the same memory share, so raise
+  `gpuMemoryUtilization` with it if vLLM reports `not enough KV cache`. A catalog model may state its
+  own limit as `maxContext`; a larger `maxModelLen` fails validation, and past every profile's value
+  without one `oaf validate` warns.
 - **Embeddings:** catalog models of class `embedding` serve `/v1/embeddings` through the gateway, by
   deployment name, and are never a chat route (`routing.defaults` and rules refuse them). The
   one-box appliance serves `bge-m3` (1024 dimensions) by default, at `gpuMemoryUtilization: 0.03`:

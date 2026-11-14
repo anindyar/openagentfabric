@@ -360,6 +360,18 @@ curl -sS "$OAF_API_URL/api/v1/models" -H "$AUTH"
 Response `200` `{"models": [...]}` with the fields of a `deployments[]` entry in `/status` except the
 live ones (`state` is `configured` or `disabled`; there is no `phase`). Use `/status` for health.
 
+Each deployment says its context, in tokens (also in `/status`):
+
+| Field | |
+|---|---|
+| `max_model_len` | What `cluster.yaml` sets; absent when the profile's applies. |
+| `context_window` | What the model is served with: `max_model_len`, else the profile's. |
+| `context_default` | The profile's, which `max_model_len: 0` restores. |
+| `max_context` | The most the model supports (catalog `maxContext`); absent when unknown. |
+
+All are absent for an engine that sets its own context (speech servers): only vLLM takes
+`--max-model-len`.
+
 Each deployment lists its LoRA adapters (also in `/status`), `[]` when it has none:
 
 ```json
@@ -406,7 +418,13 @@ curl -sS -X PUT "$OAF_API_URL/api/v1/models/med-fast" -H "$AUTH" -H 'Content-Typ
   -d '{"max_model_len": 16384}'
 ```
 
-Errors: `404` no such deployment, `400` none of the three fields sent.
+A context change restarts the model's vLLM with the new `--max-model-len` once the plan is applied.
+A longer context takes more KV cache from the same memory share; vLLM refuses to start when the share
+cannot hold one full-length request, so raise `gpu_memory_utilization` with it if needed. The plan
+fails (`422`) when `max_model_len` is past the model's `max_context`, and warns when the catalog does
+not know the limit and the value is past every profile's.
+
+Errors: `404` no such deployment, `400` none of the three fields sent, `422` the plan has errors.
 
 #### DELETE /models/{name} (plan)
 

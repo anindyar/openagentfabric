@@ -487,8 +487,12 @@ type CatalogModel struct {
 	// the single box serves a quick model instead of a middle-ground one.
 	CompanionOf string `yaml:"companionOf,omitempty"`
 	// EmbeddingDimensions is the vector size of an embedding-class model.
-	EmbeddingDimensions int           `yaml:"embeddingDimensions,omitempty"`
-	Profiles            []ServingProf `yaml:"profiles"`
+	EmbeddingDimensions int `yaml:"embeddingDimensions,omitempty"`
+	// MaxContext is the longest context the model itself supports, in tokens
+	// (its max_position_embeddings, or more with rope scaling). A deployment's
+	// maxModelLen may not exceed it; 0 means unknown.
+	MaxContext int           `yaml:"maxContext,omitempty"`
+	Profiles   []ServingProf `yaml:"profiles"`
 }
 
 // Classes of models that are served by name for one task and never answer

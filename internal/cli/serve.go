@@ -307,6 +307,7 @@ func deploymentState(c *config.Cluster, cat *config.Catalog, d config.ModelDeplo
 		Adapters: oafd.AdapterViews(d)}
 	if m, ok := cat.Lookup(d.CatalogRef); ok {
 		dv.Task = m.Task()
+		dv.SetContext(d, m)
 	}
 	if d.IsEnabled() {
 		modelPhase(&dv, sts, dl)

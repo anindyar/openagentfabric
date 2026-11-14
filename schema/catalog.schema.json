@@ -79,6 +79,11 @@
           "type": "integer",
           "minimum": 1
         },
+        "maxContext": {
+          "description": "Longest context the model supports, in tokens. A deployment's maxModelLen may not exceed it.",
+          "type": "integer",
+          "minimum": 256
+        },
         "classes": {
           "description": "Routing classes. They drive default routing: fast → `model: auto`, think → reasoning signals, medical → medical signals. embedding, speech-to-text and text-to-speech models are served by name only (/v1/embeddings, /v1/audio/transcriptions and /v1/audio/translations, /v1/audio/speech) and are never a chat route.",
           "type": "array",
