@@ -66,7 +66,11 @@ func (r *renderer) langfuse(n config.Node) (Project, error) {
 		"CLICKHOUSE_USER":     "clickhouse",
 		"CLICKHOUSE_PASSWORD": chPass,
 	}
-	clickhouse.Volumes = []string{"clickhouse-data:/var/lib/clickhouse", "clickhouse-logs:/var/log/clickhouse-server"}
+	clickhouse.Volumes = []string{"./clickhouse.yaml:/etc/clickhouse-server/config.d/oaf.yaml:ro", "clickhouse-data:/var/lib/clickhouse", "clickhouse-logs:/var/log/clickhouse-server"}
+	chCfg, err := yamlFile(v, "clickhouse.yaml", clickhouseConfig())
+	if err != nil {
+		return p, err
+	}
 	clickhouse.Ulimits = map[string]int{"nofile": 262144}
 	clickhouse.Healthcheck = &healthcheck{Test: []string{"CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:8123/ping || exit 1"}, Interval: "5s", Timeout: "5s", Retries: 20}
 
@@ -152,7 +156,30 @@ func (r *renderer) langfuse(n config.Node) (Project, error) {
 		},
 		Volumes: volumes("postgres-data", "clickhouse-data", "clickhouse-logs", "valkey-data", "seaweedfs-data"),
 	}
-	return finish(p, v, cf, env)
+	return finish(p, v, cf, env, chCfg)
+}
+
+// clickhouseSystemLogs are ClickHouse's own diagnostic tables that OAF turns
+// off. They are on by default and are never trimmed: on a DGX Spark they
+// reached 5 GiB in four weeks beside 3 MiB of Langfuse data (2026-12-07), and
+// writing and merging them filled the memory limit until ClickHouse refused
+// every query. Langfuse reads none of them.
+var clickhouseSystemLogs = []string{
+	"aggregated_zookeeper_log", "asynchronous_insert_log", "asynchronous_metric_log", "background_schedule_pool_log", "backup_log", "blob_storage_log", "delta_lake_metadata_log", "error_log", "iceberg_metadata_log",
+	"latency_log", "metric_log", "opentelemetry_span_log", "part_log", "processors_profile_log",
+	"query_metric_log", "query_thread_log", "query_views_log", "s3queue_log", "text_log", "trace_log",
+}
+
+// clickhouseConfig is merged over the image's config.xml (config.d). The
+// query log stays, for debugging, with a week's retention.
+func clickhouseConfig() map[string]any {
+	cfg := map[string]any{
+		"query_log": map[string]any{"ttl": "event_date + INTERVAL 7 DAY DELETE"},
+	}
+	for _, name := range clickhouseSystemLogs {
+		cfg[name] = map[string]any{"@remove": "1"}
+	}
+	return cfg
 }
 
 // metrics renders Prometheus, Grafana and, if enabled, Loki. Grafana and Loki

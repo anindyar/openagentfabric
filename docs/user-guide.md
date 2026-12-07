@@ -65,7 +65,7 @@ There is no QSFP switch. Without one, 4 machines are two separate pairs, not a r
 - **Disk:** at least 200 GiB free under `/var/lib/oaf`, plus the size of every model placed on the
   node. Preflight warns below 200 GiB.
 - **Memory:** GB10 memory is unified, so the CPU and the GPU share 128 GB. The OAF services on the
-  observability node are capped at about **8 GiB** in total and use about 2.5 GiB idle. Each model
+  observability node are capped at about **9.5 GiB** in total and use about 2.5 GiB idle. Each model
   takes the share you give it (`gpuMemoryUtilization`). The shares of all models on one node must
   add up to 0.90 or less.
 
@@ -1050,7 +1050,7 @@ sudo journalctl -u oaf-node -n 50          # the agent itself
 
 | Message | Meaning and fix |
 |---|---|
-| `memory: N GiB available` (WARN) | Other workloads hold unified memory. The OAF services need about 8 GiB at most. Lower the models' `gpuMemoryUtilization` if you also deploy models here |
+| `memory: N GiB available` (WARN) | Other workloads hold unified memory. The OAF services need about 9.5 GiB at most. Lower the models' `gpuMemoryUtilization` if you also deploy models here |
 | `workloads: N existing inference container(s)` (WARN) | Other containers use the GPU. OAF does not touch them, but they share memory with OAF's models |
 | `ports: N port(s) OAF uses are already taken` (WARN) | Something already listens on a port OAF needs (§10). A model port such as 8000 can be changed with `port:` on the deployment. The gateway port can be changed with `routing.gateway.port` |
 | `nccl: no system libnccl` (WARN) | Matters only for models across a pair. Install `libnccl2` from the DGX OS repositories |
@@ -1137,7 +1137,7 @@ the failing project's logs, and open an issue at <https://github.com/anindyar/op
 |---|---|---|
 | langfuse-web | 2 GiB | ~1.0 GiB |
 | langfuse-worker | 1 GiB | ~0.55 GiB |
-| clickhouse | 1.5 GiB | ~1.1 GiB |
+| clickhouse | 3 GiB | ~1.1 GiB (its own diagnostic logs are switched off, except the query log, kept 7 days) |
 | grafana | 1 GiB | ~0.37 GiB (peaks above 512 MiB when apps embed dashboards) |
 | prometheus | 512 MiB | ~76 MiB |
 | postgres | 512 MiB | ~140 MiB |

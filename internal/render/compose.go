@@ -75,7 +75,7 @@ func newService(image string) *service {
 // runaway container would drive the kernel's OOM killer toward the largest
 // process, which is a vLLM; with one, only that container is killed and
 // restarted. vLLM is sized by --gpu-memory-utilization instead and has no
-// entry. The sum stays under 8 GiB (TestMemoryLimits).
+// entry. The sum stays under 10 GiB (TestMemoryLimits).
 var memoryLimitsMiB = map[string]int{
 	// Measured idle on a DGX Spark, 2026-10-18: web 645, worker 548,
 	// grafana 258, clickhouse 238, seaweedfs 93, postgres 86, prometheus
@@ -84,7 +84,7 @@ var memoryLimitsMiB = map[string]int{
 	// (OOM-killed in a loop at 512), loki 63, prometheus 76, node-exporter 51.
 	"langfuse-web":    2048, // Node heap 75% of this (nodeHeap)
 	"langfuse-worker": 1024,
-	"clickhouse":      1536, // ClickHouse sizes its caches to 90% of this
+	"clickhouse":      3072, // sizes its caches to 90% of this; at 1536 it refused every query after four weeks (2026-12-07)
 	"grafana":         1024,
 	"prometheus":      512, // 76 MiB measured with app scrapes and remote write
 	"postgres":        512,

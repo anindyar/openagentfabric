@@ -425,13 +425,13 @@ func fileOf(t *testing.T, in Input, node, project, path string) []byte {
 }
 
 // TestMemoryLimits: every stack container is capped, vLLM is not, and the
-// whole stack fits in 8 GiB.
+// whole stack fits in 10 GiB.
 func TestMemoryLimits(t *testing.T) {
 	total := 0
 	for _, mib := range memoryLimitsMiB {
 		total += mib
 	}
-	if total > 8*1024 {
+	if total > 10*1024 {
 		t.Fatalf("stack memory limits add up to %d MiB", total)
 	}
 	in := pairInput(t)

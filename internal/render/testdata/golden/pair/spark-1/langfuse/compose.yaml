@@ -3,6 +3,8 @@ services:
   clickhouse:
     image: docker.io/clickhouse/clickhouse-server:26.8.29.10@sha256:6ded2b2c2f2c46f12784bd8000c75f8aa7363372ed64afccaa932456b8cb41e4
     restart: unless-stopped
+    labels:
+      dev.openagentfabric.config-hash: 4a46d57a95e8083c
     user: 101:101
     ulimits:
       nofile: 262144
@@ -11,6 +13,7 @@ services:
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?run oaf apply to regenerate .env}
       CLICKHOUSE_USER: clickhouse
     volumes:
+      - ./clickhouse.yaml:/etc/clickhouse-server/config.d/oaf.yaml:ro
       - clickhouse-data:/var/lib/clickhouse
       - clickhouse-logs:/var/log/clickhouse-server
     healthcheck:
@@ -20,8 +23,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
-    mem_limit: 1536m
-    memswap_limit: 1536m
+    mem_limit: 3072m
+    memswap_limit: 3072m
     logging:
       driver: json-file
       options:
